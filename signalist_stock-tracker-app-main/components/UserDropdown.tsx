@@ -19,17 +19,22 @@ const UserDropdown = ({ user, initialStocks }: {user: User, initialStocks: Stock
     const router = useRouter();
 
     const handleSignOut = async () => {
-        await signOut();
-        router.push("/sign-in");
+        try {
+            await signOut();
+        } finally {
+            router.push("/sign-in");
+            router.refresh();
+        }
     }
 
     // Generate avatar URL based on user name (assuming male for now, can be extended)
     const getAvatarUrl = (name: string) => {
+        const safeName = name || '';
         // Simple logic: if name ends with 'a' or common female names, use female avatar
         const femaleIndicators = ['a', 'e', 'i', 'y'];
-        const isFemale = femaleIndicators.includes(name.slice(-1).toLowerCase()) ||
+        const isFemale = femaleIndicators.includes(safeName.slice(-1).toLowerCase()) ||
                         ['anna', 'emma', 'olivia', 'sophia', 'mia'].some(femaleName =>
-                            name.toLowerCase().includes(femaleName)
+                            safeName.toLowerCase().includes(femaleName)
                         );
 
         return isFemale
@@ -38,6 +43,7 @@ const UserDropdown = ({ user, initialStocks }: {user: User, initialStocks: Stock
     };
 
     const avatarUrl = getAvatarUrl(user.name);
+    const userInitial = (user.name?.trim()?.[0] || user.email?.trim()?.[0] || 'U').toUpperCase();
 
     return (
         <DropdownMenu>
@@ -46,7 +52,7 @@ const UserDropdown = ({ user, initialStocks }: {user: User, initialStocks: Stock
                     <Avatar className="h-8 w-8">
                         <AvatarImage src={avatarUrl} />
                         <AvatarFallback className="bg-yellow-500 text-yellow-900 text-sm font-bold">
-                            {user.name[0]}
+                            {userInitial}
                         </AvatarFallback>
                     </Avatar>
                     <div className="hidden md:flex flex-col items-start">
@@ -62,7 +68,7 @@ const UserDropdown = ({ user, initialStocks }: {user: User, initialStocks: Stock
                         <Avatar className="h-10 w-10">
                             <AvatarImage src={avatarUrl} />
                             <AvatarFallback className="bg-yellow-500 text-yellow-900 text-sm font-bold">
-                                {user.name[0]}
+                                {userInitial}
                             </AvatarFallback>
                         </Avatar>
                         <div className="flex flex-col">

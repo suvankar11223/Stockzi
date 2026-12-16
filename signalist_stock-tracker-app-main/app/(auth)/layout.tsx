@@ -1,13 +1,26 @@
 import Link from "next/link";
 import Image from "next/image";
-import {auth} from "@/lib/better-auth/auth";
-import {headers} from "next/headers";
-import {redirect} from "next/navigation";
+import { getAuth } from "@/lib/better-auth/auth";
+import { getSessionCookie } from "better-auth/cookies";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-const Layout = async ({ children }: { children : React.ReactNode }) => {
-    const session = await auth.api.getSession({ headers: await headers() })
+export const dynamic = "force-dynamic";
 
-    if(session?.user) redirect('/')
+const Layout = async ({ children }: { children: React.ReactNode }) => {
+    const reqHeaders = new Headers(await headers());
+    let session = null;
+
+    if (getSessionCookie(reqHeaders)) {
+        try {
+            const auth = await getAuth();
+            session = await auth.api.getSession({ headers: reqHeaders });
+        } catch (err) {
+            console.error('Auth layout session check failed:', err);
+        }
+    }
+
+    if (session?.user) redirect('/');
 
     return (
         <main className="auth-layout">
