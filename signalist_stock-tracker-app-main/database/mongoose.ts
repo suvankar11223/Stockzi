@@ -17,12 +17,20 @@ export const connectToDatabase = async () => {
     const MONGODB_URI = process.env.MONGODB_URI;
     if (!MONGODB_URI) throw new Error('MONGODB_URI must be set within .env');
 
-    if (cached.conn) return cached.conn;
+    if (cached.conn && cached.conn.connection.readyState === 1) {
+        return cached.conn;
+    }
+
+    if (cached.conn && cached.conn.connection.readyState !== 1) {
+        cached.conn = null;
+        cached.promise = null;
+    }
 
     if (!cached.promise) {
         cached.promise = mongoose.connect(MONGODB_URI, {
             bufferCommands: false,
             serverSelectionTimeoutMS: 10000,
+            maxPoolSize: 10,
         });
     }
 
