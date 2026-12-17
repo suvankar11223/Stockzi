@@ -1,33 +1,57 @@
 "use client";
 import React, { useMemo, useState } from "react";
-
-// Minimal WatchlistButton implementation to satisfy page requirements.
-// This component focuses on UI contract only. It toggles local state and
-// calls onWatchlistChange if provided. Styling hooks match globals.css.
+import { toast } from "sonner";
+import { toggleWatchlistSymbol } from "@/lib/actions/watchlist.actions";
 
 const WatchlistButton = ({
   symbol,
+  company,
   isInWatchlist,
   showTrashIcon = false,
   type = "button",
   onWatchlistChange,
 }: WatchlistButtonProps) => {
   const [added, setAdded] = useState<boolean>(!!isInWatchlist);
+  const [pending, setPending] = useState<boolean>(false);
 
   const label = useMemo(() => {
-    if (type === "icon") return added ? "" : "";
+    if (type === "icon") return "";
     return added ? "Remove from Watchlist" : "Add to Watchlist";
   }, [added, type]);
 
-  const handleClick = () => {
-    const next = !added;
+  const handleClick = async () => {
+    if (pending) return;
+    const previous = added;
+    const next = !previous;
     setAdded(next);
-    onWatchlistChange?.(symbol, next);
+    setPending(true);
+
+    try {
+      const result = await toggleWatchlistSymbol({ symbol, company });
+      if (!result.success) {
+        setAdded(previous);
+        toast.error(result.error || "Could not update watchlist");
+        return;
+      }
+      const finalState = result.isInWatchlist ?? next;
+      setAdded(finalState);
+      onWatchlistChange?.(symbol, finalState);
+      toast.success(
+        finalState ? `${symbol} added to watchlist` : `${symbol} removed from watchlist`
+      );
+    } catch {
+      setAdded(previous);
+      toast.error("Failed to update watchlist");
+    } finally {
+      setPending(false);
+    }
   };
 
   if (type === "icon") {
     return (
       <button
+        type="button"
+        disabled={pending}
         title={added ? `Remove ${symbol} from watchlist` : `Add ${symbol} to watchlist`}
         aria-label={added ? `Remove ${symbol} from watchlist` : `Add ${symbol} to watchlist`}
         className={`watchlist-icon-btn ${added ? "watchlist-icon-added" : ""}`}
@@ -52,7 +76,12 @@ const WatchlistButton = ({
   }
 
   return (
-    <button className={`watchlist-btn ${added ? "watchlist-remove" : ""}`} onClick={handleClick}>
+    <button
+      type="button"
+      disabled={pending}
+      className={`watchlist-btn ${added ? "watchlist-remove" : ""}`}
+      onClick={handleClick}
+    >
       {showTrashIcon && added ? (
         <svg
           xmlns="http://www.w3.org/2000/svg"
