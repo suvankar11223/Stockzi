@@ -33,7 +33,8 @@ export async function GET(request: Request) {
         try {
             await connectToDatabase();
             payload.database = mongoose.connection.readyState === 1 ? "connected" : "disconnected";
-        } catch {
+        } catch (err) {
+            console.error("Healthcheck DB connection failed:", err);
             payload.status = "degraded";
             payload.database = "error";
             return NextResponse.json(payload, { status: 503 });
