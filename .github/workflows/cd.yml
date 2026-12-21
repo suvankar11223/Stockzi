@@ -31,10 +31,6 @@ permissions:
   contents: read
   packages: write
 
-defaults:
-  run:
-    working-directory: signalist_stock-tracker-app-main
-
 jobs:
   verify:
     name: Pre-deploy Verification
@@ -48,7 +44,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: signalist_stock-tracker-app-main/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -119,8 +115,8 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
-          context: signalist_stock-tracker-app-main
-          file: signalist_stock-tracker-app-main/Dockerfile
+          context: .
+          file: Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -142,7 +138,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: signalist_stock-tracker-app-main/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Check Vercel configuration & deploy
         working-directory: .
@@ -158,7 +154,7 @@ jobs:
             echo "::warning::Vercel secrets (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID) are not configured."
             {
               echo "### Vercel Deployment Skipped"
-              echo "Set Vercel Project **Root Directory** to \`signalist_stock-tracker-app-main\` and add these repository secrets in **Settings -> Secrets and variables -> Actions**:"
+              echo "Leave the Vercel Project **Root Directory** empty (repository root) and add these repository secrets in **Settings -> Secrets and variables -> Actions**:"
               echo "- \`VERCEL_TOKEN\`"
               echo "- \`VERCEL_ORG_ID\`"
               echo "- \`VERCEL_PROJECT_ID\`"
