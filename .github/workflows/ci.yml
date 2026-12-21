@@ -14,10 +14,6 @@ concurrency:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: signalist_stock-tracker-app-main
-
 jobs:
   lint-and-typecheck:
     name: Typecheck & Lint
@@ -31,7 +27,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: signalist_stock-tracker-app-main/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -55,7 +51,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: signalist_stock-tracker-app-main/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -116,23 +112,23 @@ jobs:
       - name: Build Docker image
         uses: docker/build-push-action@v6
         with:
-          context: signalist_stock-tracker-app-main
-          file: signalist_stock-tracker-app-main/Dockerfile
+          context: .
+          file: Dockerfile
           load: true
           push: false
-          tags: signalist:ci
+          tags: stockzi:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Smoke test Docker container
         working-directory: .
         run: |
-          docker run -d --name signalist-ci-smoke -p 3000:3000 \
+          docker run -d --name stockzi-ci-smoke -p 3000:3000 \
             -e BETTER_AUTH_SECRET="ci-smoke-secret-at-least-32-characters" \
             -e BETTER_AUTH_URL="http://localhost:3000" \
             -e NEXT_PUBLIC_BASE_URL="http://localhost:3000" \
-            signalist:ci
-          trap 'docker logs signalist-ci-smoke || true; docker rm -f signalist-ci-smoke || true' EXIT
+            stockzi:ci
+          trap 'docker logs stockzi-ci-smoke || true; docker rm -f stockzi-ci-smoke || true' EXIT
 
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3000/api/health > /dev/null; then
